@@ -9,9 +9,11 @@
 @source "../people/templates";
 
 @theme {
-  --color-navy-950: #142b3b;
-  --color-teal-700: #087f78;
-  --color-teal-800: #066a64;
+  --color-navy-950: #10243c;
+  --color-teal-50: #eefbf6;
+  --color-teal-700: #006456;
+  --color-teal-800: #004b41;
+  --color-court-lime: #d9f56d;
 }
 
 @layer base {
@@ -31,6 +33,30 @@
 }
 
 @layer components {
+  .court-header {
+    border-block-start: 4px solid var(--color-court-lime);
+  }
+
+  .paddle-art {
+    isolation: isolate;
+    background: #d6f5e9;
+  }
+
+  .paddle-art::before {
+    position: absolute;
+    inset: 9%;
+    z-index: -1;
+    border: 2px solid #9bd8c6;
+    border-radius: 1.1rem;
+    background: linear-gradient(
+      90deg,
+      transparent calc(50% - 1px),
+      #9bd8c6 calc(50% - 1px) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+    content: "";
+  }
+
   .schedule-form fieldset label {
     @apply inline-flex min-h-11 items-center gap-2;
   }

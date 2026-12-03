@@ -11,11 +11,11 @@
   <script src="{% static 'js/secure-links.js' %}" defer></script>
   <script src="{% static 'js/print-page.js' %}" defer></script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+<body class="min-h-screen bg-[#f6faf8] text-slate-900 antialiased">
   <a class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-3 focus:text-navy-950" href="#main-content">Skip to content</a>
-  <header class="border-b border-slate-200 bg-white">
+  <header class="court-header border-b border-slate-200 bg-white">
     <nav class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Main navigation">
-      <a class="font-bold tracking-tight text-navy-950" href="{% url 'home' %}">Waco Regional Pickleball</a>
+      <a class="font-extrabold tracking-tight text-navy-950" href="{% url 'home' %}">Waco Regional Pickleball</a>
       {% if request.user.is_authenticated %}
         <div class="flex items-center gap-4">
           {% if can_access_staff_workspace %}

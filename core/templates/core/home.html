@@ -1,24 +1,32 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
-<section class="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:py-24">
-  <p class="text-sm font-semibold uppercase tracking-[0.18em] text-teal-700">Waco Regional Tennis and Fitness Center</p>
-  <h1 class="mt-4 max-w-3xl text-4xl font-bold tracking-tight text-navy-950 sm:text-5xl">Pickleball, organized.</h1>
-  <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600">A home for local leagues and tournaments, from registration through the final result.</p>
-  <div class="mt-9 flex flex-wrap gap-3">
-    {% if request.user.is_authenticated %}
-      <a class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white" href="{% url 'player-home' %}">My events</a>
-      {% if can_access_staff_workspace %}
-        <a class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-semibold text-teal-700" href="{% url 'staff-dashboard' %}">Staff workspace</a>
-      {% endif %}
-    {% else %}
-      <a class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white" href="{% url 'account_login' %}">Player sign in</a>
-      <a class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-semibold text-teal-700" href="{% url 'account_signup' %}">Create player account</a>
-    {% endif %}
+<section class="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-14">
+  <div class="grid items-center gap-7 md:grid-cols-2 md:gap-12">
+    <div>
+      <p class="text-sm font-bold text-teal-700">Waco Regional Tennis and Fitness Center</p>
+      <h1 class="mt-3 text-5xl leading-none font-black tracking-tight text-navy-950 sm:text-6xl lg:text-7xl">Pickleball,<br><span class="text-teal-700">organized.</span></h1>
+      <p class="mt-5 max-w-md text-lg leading-7 text-slate-700">Join local leagues and tournaments, find your matches, and follow the scores.</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        {% if request.user.is_authenticated %}
+          <a class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white" href="{% url 'player-home' %}">My events</a>
+          {% if can_access_staff_workspace %}
+            <a class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-semibold text-teal-700" href="{% url 'staff-dashboard' %}">Staff workspace</a>
+          {% endif %}
+        {% else %}
+          <a class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white" href="{% url 'account_login' %}">Player sign in</a>
+          <a class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-semibold text-teal-700" href="{% url 'account_signup' %}">Create player account</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="paddle-art relative grid place-items-center overflow-hidden rounded-3xl p-2 sm:p-4">
+      <img src="{% static 'images/pickleball-paddles.png' %}" width="640" height="640" alt="" class="aspect-square w-52 object-contain sm:w-72 lg:w-80">
+    </div>
   </div>
-  <section class="mt-10 max-w-xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="access-heading">
-    <h2 id="access-heading" class="text-xl font-semibold text-navy-950">Join or view an event</h2>
-    <p class="mt-2 text-sm text-slate-600">Enter the 8-character code from your invitation or QR poster.</p>
+  <section class="mt-7 max-w-xl rounded-2xl border border-slate-200 border-l-4 border-l-court-lime bg-white p-5 shadow-sm" aria-labelledby="access-heading">
+    <h2 id="access-heading" class="text-xl font-semibold text-navy-950">Got an event code?</h2>
+    <p class="mt-2 text-sm text-slate-600">Enter the 8-character code to join as a player or view as a spectator.</p>
     <form class="mt-4" method="post" action="{% url 'access-code-lookup' %}" data-fragment-access-form>
       {% csrf_token %}
       <label class="block text-sm font-medium text-slate-800" for="{{ access_form.code.id_for_label }}">{{ access_form.code.label }}</label>
