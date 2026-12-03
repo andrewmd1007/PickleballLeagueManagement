@@ -42,6 +42,7 @@ from competitions.services import (
     transition_event,
 )
 from people.models import Player
+from venues.models import PlaySession
 
 
 @override_settings(
@@ -624,6 +625,25 @@ class CompetitionServiceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'data-fragment-token-form="{invitation.id}"')
         self.assertContains(response, "data-fragment-token-input")
+
+    def test_event_card_displays_first_upcoming_non_cancelled_session(self):
+        event = self.create_event()
+        now = timezone.now()
+        for days, cancelled in [(-1, False), (1, True), (3, False), (2, False)]:
+            start = now + timedelta(days=days)
+            PlaySession.objects.create(
+                event=event,
+                starts_at=start,
+                ends_at=start + timedelta(hours=1),
+                cancelled=cancelled,
+            )
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("league-list", args=[self.organization.id]))
+
+        self.assertEqual(response.context["events"].get(pk=event.pk).next_session, now + timedelta(days=2))
+        self.assertContains(response, "Next session")
+        self.assertContains(response, "Manage event")
 
     def test_staff_pages_are_organization_scoped_and_phase_two_templates_render(self):
         event = self.create_event()

@@ -234,12 +234,13 @@ def generate_preview(actor, event_id, seed, target=None):
 
     busy = _busy(event)
     now = timezone.now()
+    earliest_start = now + timedelta(minutes=5)
     placements = []
     counts = Counter()
     for number, pairs in enumerate(rounds, start=1):
         for pair in pairs:
             people = (*pair[0].players, *pair[1].players)
-            placement = _next_placement(sessions, event.organization_id, people, busy, now)
+            placement = _next_placement(sessions, event.organization_id, people, busy, earliest_start)
             if placement is None:
                 continue
             _reserve(placement, people, busy)
@@ -251,7 +252,7 @@ def generate_preview(actor, event_id, seed, target=None):
         for placement, _, _ in placements
     )
     available_minutes = sum(
-        max(0, (session.ends_at - max(now, session.starts_at)).total_seconds() / 60)
+        max(0, (session.ends_at - max(earliest_start, session.starts_at)).total_seconds() / 60)
         * len(_available_courts(session, event.organization_id))
         for session in sessions
     )
@@ -288,10 +289,12 @@ def _validate_matches(matches, event, busy, future_only):
             or match.court_id not in _available_courts(session, event.organization_id)
             or (placement.end, placement.court_until, placement.rest_until)
             != (match.ends_at, match.court_until, match.rest_until)
-            or (future_only and placement.start <= timezone.now())
-            or len(people) != 4 or len(set(people)) != 4
         ):
-            raise ValidationError("A match no longer fits its session or has an invalid roster. Review the schedule.")
+            raise ValidationError("A match no longer fits its session or uses an inactive court. Generate a new preview.")
+        if future_only and placement.start <= timezone.now():
+            raise ValidationError("A match start time has passed. Generate a new preview before publishing.")
+        if len(people) != 4 or len(set(people)) != 4:
+            raise ValidationError("A match needs four distinct players. Review the roster and generate a new preview.")
         if _conflicts(placement, people, busy):
             raise ValidationError("A court or player is already booked for this time, including turnover and rest.")
         _reserve(placement, people, busy)

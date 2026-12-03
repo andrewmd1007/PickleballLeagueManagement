@@ -8,9 +8,11 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from qrcode.image.svg import SvgPathImage
 
@@ -120,7 +122,12 @@ def league_list(request, organization_id):
         {
             "organization": organization,
             "leagues": League.objects.filter(organization=organization).prefetch_related("events"),
-            "events": organization.events.exclude(status=Event.Status.ARCHIVED),
+            "events": organization.events.exclude(status=Event.Status.ARCHIVED).annotate(
+                next_session=Min(
+                    "play_sessions__starts_at",
+                    filter=Q(play_sessions__cancelled=False, play_sessions__starts_at__gte=timezone.now()),
+                ),
+            ),
             "archived_events": organization.events.filter(status=Event.Status.ARCHIVED),
         },
     )

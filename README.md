@@ -93,7 +93,8 @@ their secret in the URL fragment and exchange it through a CSRF-protected POST. 
    turnover, and minimum player rest in minutes. Times use America/Chicago.
 3. Generate a preview. Leave the target blank for a full fixed-team round
    robin. Enter a target for a partial round robin or Individual Scramble.
-   Reuse a seed to reproduce the pairings. A preview reports any unplaced
+   Reuse a seed to reproduce the pairings. The first match starts at least
+   five minutes after preview generation. A preview reports any unplaced
    matches. Add courts or time, or adjust the target and generate a new preview.
 4. Publish a complete preview. Publication rechecks the roster, rules, sessions,
    and committed bookings. Confirmed players see their matches on the event

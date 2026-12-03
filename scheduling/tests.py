@@ -2,6 +2,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.core.exceptions import ValidationError
@@ -120,6 +121,27 @@ class ScheduleTests(ScheduleFixtures, TestCase):
                     set(side.participants.values_list("player_id", flat=True)),
                     set(side.team.members.values_list("player_id", flat=True)),
                 )
+
+    def test_in_progress_session_preview_leaves_time_to_publish(self):
+        event, _, session = self.make_event("Session already started")
+        session.starts_at = self.start - timedelta(minutes=5)
+        session.save(update_fields=["starts_at"])
+        with patch("scheduling.services.timezone.now", return_value=self.start):
+            preview = generate_preview(self.staff, event.id, seed=1, target=1)
+        first_match = preview.matches.get()
+        self.assertEqual(first_match.starts_at, self.start + timedelta(minutes=5))
+
+        with patch("scheduling.services.timezone.now", return_value=self.start + timedelta(minutes=1)):
+            publish_schedule(self.staff, event.id, preview.id)
+        self.assertTrue(event.schedules.get(pk=preview.id).active)
+
+    def test_expired_preview_explains_the_passed_start(self):
+        event, _, _ = self.make_event("Expired Preview")
+        preview = generate_preview(self.staff, event.id, seed=1, target=1)
+        with patch("scheduling.services.timezone.now", return_value=preview.matches.get().starts_at):
+            with self.assertRaisesMessage(ValidationError, "A match start time has passed"):
+                publish_schedule(self.staff, event.id, preview.id)
+        self.assertFalse(CourtBooking.objects.exists())
 
     def test_stale_and_impossible_previews_do_not_commit(self):
         event, _, session = self.make_event("Short Window", duration=24)

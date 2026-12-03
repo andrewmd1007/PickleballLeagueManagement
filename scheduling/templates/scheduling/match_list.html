@@ -1,12 +1,12 @@
 {% if matches %}
-<ul class="mt-4 grid gap-3 sm:grid-cols-2">
+<ul class="mt-4 grid gap-4 sm:grid-cols-2">
   {% for match in matches %}
-    <li class="rounded-xl border border-slate-200 bg-white p-4">
-      <p class="font-semibold text-navy-950">{{ match.starts_at|date:"D, M j" }} at {{ match.starts_at|time:"g:i A" }}</p>
-      <p class="text-sm text-slate-600">{{ match.court.label }} &middot; {% if match.fixture.playoff_node %}Playoffs &middot; {% endif %}Round {{ match.round_number }}</p>
-      <ul class="mt-2 space-y-1 text-sm">
+    <li class="listing-card wrap-anywhere">
+      <p class="text-sm font-semibold text-teal-800">{{ match.court.label }} &middot; {% if match.fixture.playoff_node %}Playoffs &middot; {% endif %}Round {{ match.round_number }}</p>
+      <p class="mt-1 text-lg font-bold text-navy-950"><time datetime="{{ match.starts_at|date:'c' }}">{{ match.starts_at|date:"D, M j" }} at {{ match.starts_at|time:"g:i A" }}</time></p>
+      <ul class="mt-3 divide-y divide-slate-200 rounded-lg bg-slate-50 px-3 text-sm text-slate-700">
         {% for side in match.sides.all %}
-          <li>{% if side.display_name %}<strong>{{ side.display_name }}</strong><br>{% endif %}{% for player in side.participants.all %}{{ player.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</li>
+          <li class="py-2">{% if side.display_name %}<strong>{{ side.display_name }}</strong><br>{% endif %}{% for player in side.participants.all %}{{ player.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</li>
         {% endfor %}
       </ul>
       {% with card=match.fixture.scorecard %}
@@ -17,7 +17,7 @@
           <p class="mt-2 text-sm font-semibold">{{ card.get_status_display }}</p>
         {% endif %}
         {% if score_links or manage and version.active %}
-          <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'score-match' event.id match.fixture_id %}">Match score</a>
+          <a class="listing-action mt-3 w-full sm:w-auto print:hidden" href="{% url 'score-match' event.id match.fixture_id %}">Match score</a>
         {% endif %}
       {% endwith %}
       {% if manage and version.active and event.status == "scheduled" and match.starts_at > now and not match.fixture.scorecard %}
