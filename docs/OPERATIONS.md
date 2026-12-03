@@ -40,7 +40,7 @@ added after a synthetic traffic burst hit the local PostgreSQL client limit.
    proxy headers and database networking.
    [Render Django setup](https://render.com/docs/deploy-django)
    [Render health checks](https://render.com/docs/health-checks)
-5. Check health, sign-in and email codes, organization scoping, roster
+5. Check health, staff and player password sign-in, organization scoping, roster
    entry, published schedule, score confirmation, spectator revocation,
    and exports. Watch database sessions, request latency and error rates,
    health status, SMTP failures, disk space, and backup freshness.

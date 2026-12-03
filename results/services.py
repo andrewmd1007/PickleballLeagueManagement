@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import Membership, Organization
 from competitions.models import Event
+from competitions.services import has_approved_password_enrollment
 from core.services import record_audit
 from results.models import GameScore, Scorecard, Submission
 from results.rules import validate_games
@@ -35,9 +36,10 @@ def score_context(actor, event_id, fixture_id, *, lock=False):
     ).exists()
     side = None
     if not staff:
-        if event.score_entry_mode != Event.ScoreEntryMode.VERIFIED or not EmailAddress.objects.filter(
-            user=actor, email__iexact=actor.email, verified=True,
-        ).exists():
+        if event.score_entry_mode != Event.ScoreEntryMode.VERIFIED:
+            raise PermissionDenied
+        verified = EmailAddress.objects.filter(user=actor, email__iexact=actor.email, verified=True).exists()
+        if not verified and not has_approved_password_enrollment(actor, event):
             raise PermissionDenied
         side = match.participants.filter(
             player__organization_id=event.organization_id, player__linked_user=actor,

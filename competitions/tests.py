@@ -727,40 +727,30 @@ class CompetitionServiceTests(TestCase):
             )
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-    def test_allauth_email_login_sends_one_time_code(self):
-        signup_response = self.client.get(reverse("account_signup"))
-        self.assertEqual(signup_response.status_code, 200)
-        self.assertContains(signup_response, 'name="email"')
-        self.assertNotContains(signup_response, 'name="username"')
+    def test_player_signup_and_password_login_do_not_send_email(self):
+        email = "new-player@example.com"
+        password = "Synthetic-Player-Password-42"
+        signup_url = reverse("account_signup")
+        login_url = reverse("account_login")
 
-        response = self.client.get(reverse("account_login"))
+        self.assertContains(self.client.get(signup_url), 'name="password1"')
+        response = self.client.post(signup_url, {
+            "email": email,
+            "password1": password,
+            "password2": password,
+        })
+        self.assertEqual(response.status_code, 302)
+        user = User.objects.get(email=email)
+        self.assertTrue(user.check_password(password))
+        self.assertFalse(EmailAddress.objects.get(user=user).verified)
+        self.assertEqual(mail.outbox, [])
+
+        self.client.logout()
+        self.assertContains(self.client.get(login_url), 'type="password"')
+        response = self.client.post(login_url, {"login": email, "password": "Wrong password"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'name="login"')
-        self.assertNotContains(response, 'type="password"')
-
-        response = self.client.post(
-            reverse("account_login"),
-            {"login": self.player_user.email},
-        )
-
-        self.assertIn(response.status_code, {200, 302})
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(self.player_user.email, mail.outbox[0].to)
-
-        self.client.force_login(self.player_user)
-        response = self.client.get(reverse("account_email"))
-        self.assertEqual(response.status_code, 200)
-
-    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-    def test_allauth_signup_sends_verification_and_keeps_email_unverified(self):
-        response = self.client.post(
-            reverse("account_signup"),
-            {"email": "new-player@example.com"},
-        )
-
-        self.assertIn(response.status_code, {200, 302})
-        user = User.objects.get(email="new-player@example.com")
-        email_address = EmailAddress.objects.get(user=user)
-        self.assertFalse(email_address.verified)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["new-player@example.com"])
+        self.assertNotIn("_auth_user_id", self.client.session)
+        response = self.client.post(login_url, {"login": email, "password": password})
+        self.assertRedirects(response, reverse("home"))
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.id))
+        self.assertEqual(mail.outbox, [])

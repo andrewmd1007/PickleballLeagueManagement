@@ -114,6 +114,12 @@
                   <form method="post" action="{% url 'registration-review' event.id registration.id %}">
                     {% csrf_token %}
                     <input type="hidden" name="status" value="confirmed">
+                    {% if registration.password_approval_requested %}
+                      <label class="flex min-h-11 items-center gap-2 text-sm">
+                        <input type="checkbox" name="identity_confirmed" value="yes" required>
+                        I confirmed this player's identity directly.
+                      </label>
+                    {% endif %}
                     <button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Confirm</button>
                   </form>
                   <form method="post" action="{% url 'registration-review' event.id registration.id %}">

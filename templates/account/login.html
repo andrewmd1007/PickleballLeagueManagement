@@ -4,8 +4,7 @@
 
 {% block content_body %}
 <p class="text-sm font-semibold uppercase tracking-wide text-teal-700">Player access</p>
-<h1 class="mt-2 text-2xl font-bold tracking-tight text-navy-950">Sign in with email</h1>
-<p class="mt-3 text-sm text-slate-600">We will send a one-time sign-in code to your email address.</p>
+<h1 class="mt-2 text-2xl font-bold tracking-tight text-navy-950">Sign in with email and password</h1>
 <form class="mt-6 space-y-4" method="post" action="{{ request.path }}">
   {% csrf_token %}
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
@@ -20,5 +19,5 @@
   {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
   <button class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Continue</button>
 </form>
-<p class="mt-5 text-sm text-slate-600">Need a new account? <a class="font-semibold text-teal-700 underline" href="{% url 'account_signup' %}{% if redirect_field_value %}?{{ redirect_field_name }}={{ redirect_field_value|urlencode }}{% endif %}">Create one with email</a>.</p>
+<p class="mt-5 text-sm text-slate-600">Need a new account? <a class="font-semibold text-teal-700 underline" href="{% url 'account_signup' %}{% if redirect_field_value %}?{{ redirect_field_name }}={{ redirect_field_value|urlencode }}{% endif %}">Create a player account</a>.</p>
 {% endblock %}

@@ -347,7 +347,10 @@ def registration_review(request, event_id, registration_id):
     status = request.POST.get("status", "")
     get_object_or_404(Registration, pk=registration_id, event=event)
     try:
-        review_registration(membership.id, registration_id, status)
+        review_registration(
+            membership.id, registration_id, status,
+            identity_confirmed=request.POST.get("identity_confirmed") == "yes",
+        )
     except Registration.DoesNotExist as exc:
         raise Http404 from exc
     except ValidationError as exc:
@@ -630,8 +633,14 @@ def player_join(request, event_id):
             event_id=event.id,
             purpose=AccessToken.Purpose.PLAYER,
         )
-    if not _verified_email(request.user):
-        messages.error(request, "Verify your email address before registering.")
+    verified_email = _verified_email(request.user)
+    password_request = not verified_email
+    approved_for_event = verified_email or (
+        existing is not None and existing.status == Registration.Status.CONFIRMED
+        and existing.approved_password_account_id == request.user.id and player.status == Player.Status.ACTIVE
+    )
+    if existing and not approved_for_event and not existing.password_approval_requested:
+        messages.error(request, "Verify your email to access this existing registration.")
         return redirect("account_email")
 
     can_register = (
@@ -674,13 +683,11 @@ def player_join(request, event_id):
                                 "display_name": form.cleaned_data["display_name"],
                             },
                         )
-                    else:
+                    elif not password_request:
                         player.display_name = form.cleaned_data["display_name"].strip()
                         player.save(update_fields=["display_name", "updated_at"])
                     registration = register_player(
-                        event.id,
-                        player.id,
-                        request.user,
+                        event.id, player.id, request.user, request_staff_approval=password_request,
                     )
             except ValidationError as exc:
                 form.add_error(None, exc.message)
@@ -700,8 +707,10 @@ def player_join(request, event_id):
             "registration": existing,
             "pending_claim": pending_claim,
             "can_register": can_register,
+            "password_request": password_request,
+            "approved_for_event": approved_for_event,
             "matches": published_matches(event, player.id)
-            if existing and existing.status == Registration.Status.CONFIRMED and event.status in {Event.Status.SCHEDULED, Event.Status.COMPLETED, Event.Status.ARCHIVED}
+            if approved_for_event and existing and existing.status == Registration.Status.CONFIRMED and event.status in {Event.Status.SCHEDULED, Event.Status.COMPLETED, Event.Status.ARCHIVED}
             else [],
         },
     )

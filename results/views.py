@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.models import Membership
 from competitions.models import AccessToken, Event, Registration
-from competitions.services import active_session_grant
+from competitions.services import active_session_grant, has_approved_password_enrollment
 from results.forms import ResultForm, ReviewForm
 from results.models import Scorecard, Submission
 from results.services import review_score, score_context, submit_score
@@ -100,7 +100,7 @@ def authorized_results_event(request, event_id):
             event=event, player__linked_user=user, status=Registration.Status.CONFIRMED,
         ).exists()
         verified = enrolled and EmailAddress.objects.filter(user=user, email__iexact=user.email, verified=True).exists()
-        if staff or verified:
+        if staff or verified or has_approved_password_enrollment(user, event):
             return event
     raise Http404
 

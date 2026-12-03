@@ -244,6 +244,11 @@ class Registration(models.Model):
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.CONFIRMED
     )
+    password_approval_requested = models.BooleanField(default=False)
+    approved_password_account = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="approved_event_registrations",
+    )
     registered_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL,
@@ -256,6 +261,13 @@ class Registration(models.Model):
     class Meta:
         ordering = ["registered_at", "id"]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(approved_password_account__isnull=True) | Q(
+                    status="confirmed", password_approval_requested=True,
+                    created_by__isnull=False, approved_password_account=F("created_by"),
+                ),
+                name="registration_password_approval_scoped",
+            ),
             models.UniqueConstraint(
                 fields=["event", "player"], name="registration_event_player_unique"
             ),

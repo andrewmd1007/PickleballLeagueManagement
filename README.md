@@ -62,7 +62,12 @@ The Django admin is restricted to superusers. Membership records are read-only t
 last-owner protection cannot be bypassed. Organization owners invite administrators and revoke
 staff access from the organization dashboard.
 
-Player sign-in uses django-allauth one-time email codes and requires verified email addresses.
+Players create an account and sign in with an email address and password. Account creation and
+sign-in work without email delivery. A player with an unverified address can request to join
+using a player access code when registration is open. In the roster, staff confirm the player's
+identity directly and approve the request. Approval applies only to that one event. Existing
+roster claims and private invitation flows continue to require email verification.
+Earlier code-only accounts need a password set through an authorized recovery process.
 Development email is printed to the runserver console; production SMTP settings are environment
 variables only, and no mail provider has been selected or provisioned. Staff continue to use the
 separate password-based sign-in page.

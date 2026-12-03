@@ -133,7 +133,7 @@ def _validate_closeout(event):
 
 
 @transaction.atomic
-def register_player(event_id, player_id, user, admin_membership_id=None):
+def register_player(event_id, player_id, user, admin_membership_id=None, *, request_staff_approval=False):
     event = Event.objects.select_related("organization").get(pk=event_id)
     event = Event.objects.select_for_update().get(pk=event_id)
     player = Player.objects.select_for_update().get(pk=player_id)
@@ -143,9 +143,12 @@ def register_player(event_id, player_id, user, admin_membership_id=None):
     if player.status != Player.Status.ACTIVE:
         raise ValidationError("Inactive players cannot register.")
     if admin_membership_id is None:
-        if not user.is_authenticated or player.linked_user_id != user.id:
+        if not user.is_authenticated or not user.is_active or player.linked_user_id != user.id:
             raise ValidationError("You can register only your own player profile.")
-        if not _verified_email(user):
+        if request_staff_approval:
+            if not user.has_usable_password():
+                raise ValidationError("Set a password before requesting staff approval.")
+        elif not _verified_email(user):
             raise ValidationError("Verify your email address before registering.")
         if event.registration_mode == Event.RegistrationMode.ADMIN_ONLY:
             raise ValidationError("This event uses administrator-managed registration.")
@@ -169,7 +172,7 @@ def register_player(event_id, player_id, user, admin_membership_id=None):
         status = Registration.Status.WAITLISTED
     elif (
         admin_membership_id is None
-        and event.registration_mode == Event.RegistrationMode.APPROVAL
+        and (request_staff_approval or event.registration_mode == Event.RegistrationMode.APPROVAL)
     ):
         status = Registration.Status.PENDING
     else:
@@ -182,6 +185,7 @@ def register_player(event_id, player_id, user, admin_membership_id=None):
                 player=player,
                 status=status,
                 created_by=user if user.is_authenticated else None,
+                password_approval_requested=admin_membership_id is None and request_staff_approval,
             )
     except IntegrityError as exc:
         raise ValidationError(
@@ -190,7 +194,7 @@ def register_player(event_id, player_id, user, admin_membership_id=None):
 
 
 @transaction.atomic
-def review_registration(membership_id, registration_id, status):
+def review_registration(membership_id, registration_id, status, *, identity_confirmed=False):
     registration = Registration.objects.select_related("event").get(pk=registration_id)
     membership = _active_membership(membership_id, registration.event.organization_id)
     event = Event.objects.select_for_update().get(pk=registration.event_id)
@@ -213,9 +217,21 @@ def review_registration(membership_id, registration_id, status):
             and _active_registration_count(event, registration.id) >= event.max_players
         ):
             raise ValidationError("The event is full; this registration cannot be promoted.")
+    if status == Registration.Status.CONFIRMED and registration.password_approval_requested:
+        if not identity_confirmed:
+            raise ValidationError("Confirm the player's identity before approving this request.")
+        player = Player.objects.select_for_update().get(pk=registration.player_id)
+        account = registration.created_by
+        if (
+            account is None or not account.is_active or not account.has_usable_password()
+            or player.linked_user_id != account.id or player.status != Player.Status.ACTIVE
+            or player.organization_id != event.organization_id
+        ):
+            raise ValidationError("This request no longer matches an active player account.")
+        registration.approved_password_account = account
     previous_status = registration.status
     registration.status = status
-    registration.save(update_fields=["status"])
+    registration.save(update_fields=["status", "approved_password_account"])
     record_audit(
         organization_id=event.organization_id,
         event_id=event.id,
@@ -223,9 +239,20 @@ def review_registration(membership_id, registration_id, status):
         action="registration.reviewed",
         entity_type="registration",
         entity_id=registration.id,
-        details={"previous_status": previous_status, "status": status},
+        details={
+            "previous_status": previous_status, "status": status,
+            "password_account_approved": registration.approved_password_account_id is not None,
+        },
     )
     return registration
+
+
+def has_approved_password_enrollment(user, event):
+    return user.is_authenticated and user.is_active and Registration.objects.filter(
+        event=event, status=Registration.Status.CONFIRMED,
+        approved_password_account=user, player__linked_user=user,
+        player__organization_id=event.organization_id, player__status=Player.Status.ACTIVE,
+    ).exists()
 
 
 @transaction.atomic

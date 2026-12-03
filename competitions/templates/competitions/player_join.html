@@ -30,10 +30,11 @@
         {{ form.display_name }}
         {% for error in form.display_name.errors %}<p class="mt-1 text-sm text-amber-900" role="alert">{{ error }}</p>{% endfor %}
       </div>
-      <button class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:w-auto" type="submit">Register</button>
+      <button class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:w-auto" type="submit">{% if password_request %}Request to join{% else %}Register{% endif %}</button>
+      {% if password_request %}<p class="text-sm text-slate-600">Staff will confirm your identity and approve your place in this event.</p>{% endif %}
       <p class="text-sm text-slate-600">Your account is linked to the participant profile you create here.</p>
     </form>
-    {% if event.registration_mode != "admin_only" %}
+    {% if not password_request and event.registration_mode != "admin_only" %}
       <p class="mt-5 text-sm text-slate-600">Already on the event's offline roster? <a class="font-semibold text-teal-700 underline" href="{% url 'player-claim' event.id %}">Request to claim your roster entry</a>.</p>
     {% endif %}
   {% else %}
@@ -43,7 +44,7 @@
     </section>
   {% endif %}
 
-  {% if event.bracket and registration.status == "confirmed" %}
+  {% if approved_for_event and event.bracket and registration.status == "confirmed" %}
     <a class="mt-4 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'playoff-bracket' event.id %}">Playoff bracket</a>
   {% endif %}
   {% if matches %}
@@ -61,7 +62,7 @@
     </section>
   {% endif %}
 
-  {% if registration and event.registration_is_open and event.registration_mode == "self_service" and event.pairing_mode != "individual_scramble" %}
+  {% if not password_request and registration and event.registration_is_open and event.registration_mode == "self_service" and event.pairing_mode != "individual_scramble" %}
     <form class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" method="post" action="{% url 'partner-invite' event.id %}">
       {% csrf_token %}
       <h2 class="font-semibold text-navy-950">Invite a doubles partner</h2>
