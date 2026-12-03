@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Accept invitation | Waco Regional Pickleball{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-lg px-4 py-12">
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <p class="text-sm font-semibold uppercase tracking-wide text-teal-700">{% if invitation_type == "team" %}Partner invitation{% else %}Roster profile{% endif %}</p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight text-navy-950">{% if invitation_type == "team" %}Accept your team invitation{% else %}Claim your roster profile{% endif %}</h1>
+    {% if invitation_type == "team" %}
+      <p class="mt-3 text-slate-600">You were invited to join a team for {{ invitation.team.event.name }}.</p>
+    {% else %}
+      <p class="mt-3 text-slate-600">You were invited to claim the roster entry for {{ invitation.player.display_name }}.</p>
+    {% endif %}
+    {% if invitation.email %}<p class="mt-2 text-sm text-slate-600">Invitation sent to {{ invitation.email }}. Use a verified account with this email address.</p>{% endif %}
+    {% for error in form.non_field_errors %}<p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="alert">{{ error }}</p>{% endfor %}
+    <form class="mt-6" method="post" data-fragment-token-form="{{ invitation.id }}">
+      {% csrf_token %}
+      {{ form.token }}
+      {% for error in form.token.errors %}<p class="mb-3 text-sm text-amber-900" role="alert">{{ error }}</p>{% endfor %}
+      {% if is_authenticated %}
+        <button class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-teal-700 px-4 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Accept invitation</button>
+      {% endif %}
+    </form>
+    {% if not is_authenticated %}
+      <p class="mt-5 text-sm text-slate-600">Sign in or create an account using the invited email address, then verify it before accepting.</p>
+      <a class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" href="{{ login_url }}">Sign in or create account</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

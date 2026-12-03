@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Access code issued | {{ event.name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+  <a class="text-sm font-semibold text-teal-700 hover:underline" href="{% url 'event-manage' event.id %}">← Event management</a>
+  <div class="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+    <p class="text-sm font-semibold uppercase tracking-wide text-teal-700">{{ event.name }}</p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight text-navy-950">{{ purpose|title }} access code</h1>
+    <p class="mt-2 text-slate-600">Share this code only with people who should have {% if purpose == "player" %}player registration{% else %}read-only spectator{% endif %} access. This secret is displayed once.</p>
+    <p class="mt-5 rounded-lg bg-slate-50 p-4 text-center font-mono text-3xl font-bold tracking-[0.2em] text-navy-950" aria-label="Access code">{{ code }}</p>
+    <div class="mt-2">{% include "core/print_button.html" %}</div>
+    <div class="mt-6 grid gap-6 sm:grid-cols-2 sm:items-center">
+      <div>
+        <h2 class="font-semibold text-navy-950">Scan to open</h2>
+        <p class="mt-1 break-all text-sm text-slate-600"><a class="text-teal-700 underline" href="{{ qr_url }}">{{ access_path }}</a></p>
+        <p class="mt-3 text-sm text-slate-600">The code is carried in the URL fragment and is exchanged with a CSRF-protected request; it is not sent in the URL request.</p>
+      </div>
+      <div class="text-center">
+        <img class="mx-auto w-full max-w-56" src="data:image/svg+xml;base64,{{ qr_data }}" alt="QR code for {{ purpose }} access to {{ event.name }}">
+        <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="data:image/svg+xml;base64,{{ qr_data }}" download="{{ purpose }}-access-qr.svg">Download QR code</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

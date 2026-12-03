@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Import roster | {{ event.name }}{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl px-4 py-8">
+  <a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'event-manage' event.id %}">Back to event</a>
+  <h1 class="mt-3 text-2xl font-bold text-navy-950">Import roster</h1>
+  <p class="mt-2">Upload a UTF-8 CSV with a header row. Set the name column and map optional contact columns. Blank contact mappings use the headings email and phone when present.</p>
+  {% if confirmation_errors %}
+    <ul class="mt-4 rounded-lg bg-amber-50 p-3 text-amber-950" role="alert">
+      {% for error in confirmation_errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  <form class="mt-5 space-y-3 rounded-xl border border-slate-200 bg-white p-4" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div role="alert" class="text-amber-950">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form.visible_fields %}
+      <div>{{ field.as_field_group }}</div>
+    {% endfor %}
+    <button class="min-h-11 rounded-lg bg-teal-700 px-4 font-semibold text-white" name="action" value="preview">Preview import</button>
+  </form>
+  {% if preview %}
+    <section class="mt-6" aria-labelledby="import-preview">
+      <h2 id="import-preview" class="text-xl font-bold text-navy-950">Import preview</h2>
+      <ul class="mt-3 grid gap-2">
+        {% for row, player, status in preview %}
+          <li class="rounded-lg border border-slate-200 bg-white p-3">
+            <strong>{{ row.name }}</strong>
+            <p class="text-sm">Line {{ row.line }} &middot; {% if player %}Reuse existing directory profile{% else %}Create directory profile{% endif %} &middot; {{ status|capfirst }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+      <form class="mt-4" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="token" value="{{ token }}">
+        <button class="min-h-11 rounded-lg bg-teal-700 px-4 font-semibold text-white" name="action" value="confirm">Confirm import</button>
+      </form>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

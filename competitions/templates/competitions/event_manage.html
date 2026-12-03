@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.name }} | Event management{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+  <a class="text-sm font-semibold text-teal-700 hover:underline" href="{% url 'league-list' event.organization_id %}">← Leagues and events</a>
+  <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-teal-700">{{ event.organization.name }}</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-navy-950">{{ event.name }}</h1>
+      <p class="mt-2 text-slate-600">{{ event.get_status_display }} · {{ event.get_skill_level_display }} · {{ event.get_division_display }}</p>
+    </div>
+    {% if event.status == "draft" %}
+      <form method="post" action="{% url 'event-transition' event.id 'registration_open' %}">
+        {% csrf_token %}
+        <button class="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Open registration</button>
+      </form>
+    {% elif event.status == "registration_open" %}
+      <div class="flex flex-wrap gap-2">
+        <form method="post" action="{% url 'event-transition' event.id 'registration_closed' %}">{% csrf_token %}<button class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Close registration</button></form>
+        <form method="post" action="{% url 'event-transition' event.id 'cancelled' %}">{% csrf_token %}<button class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Cancel event</button></form>
+      </div>
+    {% elif event.status == "registration_closed" %}
+      <div class="flex flex-wrap gap-2">
+        <form method="post" action="{% url 'event-transition' event.id 'registration_open' %}">{% csrf_token %}<button class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Reopen registration</button></form>
+        <form method="post" action="{% url 'event-transition' event.id 'archived' %}">{% csrf_token %}<button class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Archive event</button></form>
+      </div>
+    {% elif event.status == "scheduled" %}
+      <form method="post" action="{% url 'event-transition' event.id 'completed' %}">
+        {% csrf_token %}
+        <button class="min-h-11 rounded-lg bg-teal-700 px-4 font-semibold text-white">Complete event</button>
+      </form>
+    {% elif event.status == "completed" %}
+      <div class="space-y-3">
+        <form method="post" action="{% url 'event-transition' event.id 'scheduled' %}">
+          {% csrf_token %}
+          <label for="reopen-reason">Reason to reopen</label>
+          <input id="reopen-reason" name="reason" required maxlength="500">
+          <button class="mt-2 min-h-11 rounded-lg border border-slate-300 px-4 font-semibold">Reopen event</button>
+        </form>
+        {% if membership.role == "owner" %}
+          <form method="post" action="{% url 'event-transition' event.id 'archived' %}">
+            {% csrf_token %}
+            <button class="min-h-11 rounded-lg border border-slate-300 px-4 font-semibold">Archive event</button>
+          </form>
+        {% endif %}
+      </div>
+    {% elif event.status == "cancelled" %}
+      <form method="post" action="{% url 'event-transition' event.id 'archived' %}">{% csrf_token %}<button class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Archive event</button></form>
+    {% endif %}
+  </div>
+
+  <a class="mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold text-teal-700" href="{% url 'schedule-manage' event.id %}">Manage schedule</a>
+
+  <a class="mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold text-teal-700" href="{% url 'event-duplicate' event.id %}">Duplicate event</a>
+  {% if event.status == "scheduled" or event.status == "completed" or event.status == "archived" and has_published_schedule %}
+    <a class="mt-4 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold text-teal-700" href="{% url 'event-standings' event.id %}">Official standings</a>
+  {% endif %}
+
+  {% if event.status != "completed" and event.status != "scheduled" and event.status != "cancelled" and event.status != "archived" %}
+  <section class="mt-7 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="event-settings-heading">
+    <h2 id="event-settings-heading" class="text-xl font-semibold text-navy-950" tabindex="-1">Event rules and registration settings</h2>
+    {% if event.status == "draft" %}
+      <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="#roster-heading">Go to roster</a>
+    {% endif %}
+    <form class="mt-4 grid gap-4 sm:grid-cols-2" method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="{% if field.name == 'description' %}sm:col-span-2{% endif %}">
+          <label class="block text-sm font-medium text-slate-800" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="mt-1 text-sm text-amber-900" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      {% for error in form.non_field_errors %}<p class="text-sm text-amber-900 sm:col-span-2" role="alert">{{ error }}</p>{% endfor %}
+      <div class="sm:col-span-2">
+        <button class="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Save settings</button>
+      </div>
+    </form>
+  </section>
+
+  {% endif %}
+
+  <section class="mt-7 grid gap-6 lg:grid-cols-2">
+    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap gap-x-4">
+        {% if event.status == "draft" or event.status == "registration_open" or event.status == "registration_closed" %}
+          <a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'roster-import' event.id %}">Import roster CSV</a>
+        {% endif %}
+        <a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'roster-csv' event.id %}">Download roster CSV</a>
+      </div>
+      <h2 id="roster-heading" class="text-xl font-semibold text-navy-950" tabindex="-1">Roster <span class="text-base font-normal text-slate-600">({{ active_count }}{% if event.max_players %} / {{ event.max_players }}{% endif %})</span></h2>
+      {% if event.status != "archived" and event.status != "cancelled" and event.status != "scheduled" %}
+        <form class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" method="post" action="{% url 'admin-register-player' event.id %}">
+          {% csrf_token %}
+          <div class="flex-1">
+            <label class="block text-sm font-medium text-slate-800" for="{{ registration_form.player.id_for_label }}">Add an existing player</label>
+            {{ registration_form.player }}
+          </div>
+          <button class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Add player</button>
+        </form>
+      {% endif %}
+      <ul class="mt-4 divide-y divide-slate-100">
+        {% for registration in registrations %}
+          <li class="py-3">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="font-medium text-navy-950">{{ registration.player.display_name }}</p>
+                <p class="text-sm text-slate-600">{{ registration.get_status_display }}{% if registration.player.linked_user %} · account linked{% else %} · offline roster entry{% endif %}</p>
+              </div>
+              {% if registration.status == "pending" or registration.status == "waitlisted" %}
+                <div class="flex gap-2">
+                  <form method="post" action="{% url 'registration-review' event.id registration.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="confirmed">
+                    <button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Confirm</button>
+                  </form>
+                  <form method="post" action="{% url 'registration-review' event.id registration.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="withdrawn">
+                    <button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Withdraw</button>
+                  </form>
+                </div>
+              {% endif %}
+            </div>
+            {% if not registration.player.linked_user and registration.status != "withdrawn" %}
+              <form class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end" method="post" action="{% url 'claim-invitation-create' event.id registration.player.id %}">
+                {% csrf_token %}
+                <div class="flex-1">
+                  <label class="block text-sm font-medium text-slate-800" for="claim-email-{{ registration.player.id }}">Invite this player to claim their profile</label>
+                  <input id="claim-email-{{ registration.player.id }}" type="email" name="email" autocomplete="email" required>
+                </div>
+                <button class="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Send claim invite</button>
+              </form>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="py-3 text-sm text-slate-600">No participants are registered yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="space-y-6">
+      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="teams-heading">
+        <h2 id="teams-heading" class="text-xl font-semibold text-navy-950">Teams</h2>
+        {% if teams %}
+          <ul class="mt-3 divide-y divide-slate-100">
+            {% for team in teams %}
+              <li class="py-3">
+                <p class="font-medium text-navy-950">{{ team.name|default:"Unnamed team" }}</p>
+                <p class="text-sm text-slate-600">{% for member in team.members.all %}{% if not forloop.first %} · {% endif %}{{ member.player.display_name }}{% empty %}No team members{% endfor %}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="mt-3 text-sm text-slate-600">No fixed teams have been formed.</p>
+        {% endif %}
+        {% if event.pairing_mode != "individual_scramble" %}
+          <form class="mt-4 border-t border-slate-200 pt-4" method="post" action="{% url 'team-form' event.id %}">
+            {% csrf_token %}
+            <label class="block text-sm font-medium text-slate-800" for="{{ team_form.name.id_for_label }}">{{ team_form.name.label }}</label>
+            {{ team_form.name }}
+            <fieldset class="mt-4">
+              <legend class="text-sm font-medium text-slate-800">{{ team_form.players.label }} (choose exactly two)</legend>
+              <div class="mt-2 space-y-2">{{ team_form.players }}</div>
+            </fieldset>
+            <button class="mt-4 min-h-11 rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Form fixed team</button>
+          </form>
+        {% endif %}
+      </section>
+
+      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="claims-heading">
+        <h2 id="claims-heading" class="text-xl font-semibold text-navy-950">Pending roster claims</h2>
+        <ul class="mt-3 divide-y divide-slate-100">
+          {% for claim in claims %}
+            <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+              <p class="text-sm text-slate-700">{{ claim.user.email }} requests <strong>{{ claim.player.display_name }}</strong></p>
+              <div class="flex gap-2">
+                <form method="post" action="{% url 'claim-review' event.id claim.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="decision" value="approve">
+                  <button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Approve</button>
+                </form>
+                <form method="post" action="{% url 'claim-review' event.id claim.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="decision" value="decline">
+                  <button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Decline</button>
+                </form>
+              </div>
+            </li>
+          {% empty %}
+            <li class="py-3 text-sm text-slate-600">No roster claims need review.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <section class="mt-7 grid gap-6 lg:grid-cols-2">
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="access-heading">
+      <h2 id="access-heading" class="text-xl font-semibold text-navy-950">Access codes</h2>
+      <p class="mt-2 text-sm text-slate-600">Codes are shown once at issuance. Reissuing a code immediately revokes the previous one.</p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        {% if event.status == "registration_open" and event.registration_mode != "admin_only" %}
+          <form method="post" action="{% url 'event-access-issue' event.id 'player' %}">{% csrf_token %}<button class="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Issue player code</button></form>
+        {% endif %}
+        {% if event.status == "registration_open" or event.status == "registration_closed" or event.status == "scheduled" or event.status == "completed" %}
+          <form method="post" action="{% url 'event-access-issue' event.id 'spectator' %}">{% csrf_token %}<button class="min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Issue spectator code</button></form>
+        {% endif %}
+      </div>
+      {% if tokens %}
+        <ul class="mt-4 divide-y divide-slate-100">
+          {% for token in tokens %}
+            <li class="flex items-center justify-between gap-3 py-3">
+              <span class="text-sm text-slate-700">{{ token.get_purpose_display }} code active</span>
+              <form method="post" action="{% url 'event-access-revoke' event.id token.id %}">{% csrf_token %}<button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Revoke</button></form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="template-heading">
+      <h2 id="template-heading" class="text-xl font-semibold text-navy-950">Reusable settings template</h2>
+      <form class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" method="post" action="{% url 'event-template-create' event.id %}">
+        {% csrf_token %}
+        <div class="flex-1">
+          <label class="block text-sm font-medium text-slate-800" for="{{ template_form.name.id_for_label }}">{{ template_form.name.label }}</label>
+          {{ template_form.name }}
+        </div>
+        <button class="min-h-11 rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Save template</button>
+      </form>
+      {% if templates %}
+        <ul class="mt-4 divide-y divide-slate-100">
+          {% for template in templates %}
+            <li class="flex items-center justify-between gap-3 py-3">
+              <span class="text-sm text-slate-700">{{ template.name }}</span>
+              <a class="min-h-11 inline-flex items-center rounded-lg px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" href="{% url 'event-create-from-template' event.organization_id template.id %}">Create draft</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  </section>
+</section>
+{% endblock %}

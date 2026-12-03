@@ -1,0 +1,9 @@
+{% if submission.winner %}<p class="mt-1 text-sm">Winner: Side {{ submission.winner }}</p>{% endif %}
+{% if submission.overridden %}<p class="mt-1 text-sm font-semibold text-amber-950">Staff override</p>{% endif %}
+{% if submission.games.all %}
+  <ul class="mt-1 text-sm" aria-label="Game scores by side">
+    {% for game in submission.games.all %}<li>Game {{ game.number }}: {{ game.side_one }} &ndash; {{ game.side_two }}</li>{% endfor %}
+  </ul>
+{% else %}
+  <p class="mt-1 text-sm">{{ submission.get_kind_display }}</p>
+{% endif %}

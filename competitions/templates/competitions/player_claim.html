@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Claim roster entry | {{ event.name }}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-xl px-4 py-10 sm:px-6">
+  <a class="text-sm font-semibold text-teal-700 hover:underline" href="{% url 'player-join' event.id %}">← Event registration</a>
+  <h1 class="mt-3 text-3xl font-bold tracking-tight text-navy-950">Claim your roster entry</h1>
+  <p class="mt-2 text-slate-600">Choose the entry already on this event roster. An administrator must approve your request before it is linked to your verified account.</p>
+  <form class="mt-6 space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" method="post">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="alert">{{ error }}</p>{% endfor %}
+    <div>
+      <label class="block text-sm font-medium text-slate-800" for="{{ form.player.id_for_label }}">{{ form.player.label }}</label>
+      {{ form.player }}
+      {% for error in form.player.errors %}<p class="mt-1 text-sm text-amber-900" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    <button class="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Request claim</button>
+  </form>
+</section>
+{% endblock %}

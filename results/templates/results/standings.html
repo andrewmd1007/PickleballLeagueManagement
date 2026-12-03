@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Standings | {{ event.name }}{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-6xl px-4 py-8">
+  <h1 class="text-2xl font-bold text-navy-950">{{ event.name }} standings</h1>
+  <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'event-standings' event.id %}">Refresh standings</a>
+  {% if uneven %}<p class="mt-2 text-sm text-slate-700">Entrants have played different numbers of matches.</p>{% endif %}
+  {% if event.bracket %}<a class="ml-3 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'playoff-bracket' event.id %}">Playoff bracket</a>{% endif %}
+  {% if rows %}
+    <div class="flex flex-wrap gap-x-4">
+      <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'event-standings-csv' event.id %}">Download standings CSV</a>
+      <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline print:hidden" href="{% url 'event-scores-csv' event.id %}">Download official scores CSV</a>
+      {% include "core/print_button.html" %}
+    </div>
+    <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2" tabindex="0" role="region" aria-label="Standings table, scroll for more columns" data-print-content>
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">Official standings based on confirmed results and forfeits</caption>
+        <thead class="bg-slate-50">
+          <tr>
+            <th scope="col" class="p-3">Rank</th><th scope="col" class="p-3">Entrant</th><th scope="col" class="p-3">Played</th>
+            <th scope="col" class="p-3">Wins</th><th scope="col" class="p-3">Losses</th><th scope="col" class="p-3">Win %</th>
+            <th scope="col" class="p-3">Points for</th><th scope="col" class="p-3">Points against</th>
+            <th scope="col" class="p-3">Differential</th><th scope="col" class="p-3">Forfeits</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in rows %}
+            <tr>
+              <td class="p-3">{{ row.rank }}</td><th scope="row" class="p-3">{{ row.name }}</th><td class="p-3">{{ row.played }}</td>
+              <td class="p-3">{{ row.wins }}</td><td class="p-3">{{ row.losses }}</td><td class="p-3">{% if row.played %}{{ row.win_percentage|floatformat:1 }}{% endif %}</td>
+              <td class="p-3">{{ row.points_for }}</td><td class="p-3">{{ row.points_against }}</td>
+              <td class="p-3">{{ row.differential }}</td><td class="p-3">{{ row.forfeits }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif event.bracket and event.competition_format == "bracket" %}
+    <p class="mt-3 text-sm text-slate-700">Final placements and game scores appear in the playoff bracket.</p>
+  {% else %}
+    <p class="mt-3 text-sm text-slate-700">There are no published round-robin matches yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

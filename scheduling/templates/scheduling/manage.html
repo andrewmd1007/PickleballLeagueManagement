@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Schedule | {{ event.name }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'event-manage' event.id %}">Back to event management</a>
+  <h1 class="mt-3 text-3xl font-bold tracking-tight text-navy-950">{{ event.name }} schedule</h1>
+  {% if version.active %}<a class="mt-3 mr-3 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'court-schedule' event.id %}">Court schedule and export</a>{% endif %}
+  {% if version.active %}<a class="mt-3 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'event-standings' event.id %}">Official standings</a>{% endif %}
+  {% if event.bracket %}
+    <a class="ml-3 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'playoff-bracket' event.id %}">Playoff bracket</a>
+  {% elif event.competition_format == "bracket" or event.competition_format == "hybrid" %}
+    <a class="ml-3 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'playoff-manage' event.id %}">Set up playoffs</a>
+  {% endif %}
+  <div class="mt-6 grid gap-5 md:grid-cols-2">
+    <section class="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="session-heading">
+      <h2 id="session-heading" class="text-xl font-semibold text-navy-950">Sessions</h2>
+      <p class="mt-1 text-sm text-slate-600">Times use America/Chicago.</p>
+      {% if sessions %}
+        <ul class="mt-3 space-y-3">
+          {% for session in sessions %}
+            <li class="rounded-lg bg-slate-50 p-3">
+              <p class="font-semibold">{{ session.starts_at|date:"D, M j, g:i A" }} to {{ session.ends_at|date:"D, M j, g:i A" }}</p>
+              <p class="text-sm">{% for court in session.courts.all %}{{ court.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+              {% if editable and not session.has_matches %}
+                <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'schedule-session-edit' event.id session.id %}">Edit session</a>
+              {% elif session.has_matches %}
+                <p class="text-sm text-slate-600">Move its matches before editing this session.</p>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="mt-3 text-sm text-slate-600">No sessions have been added.</p>
+      {% endif %}
+      {% if editable %}<a class="mt-3 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'schedule-session-add' event.id %}">Add session</a>{% endif %}
+    </section>
+    {% if can_preview %}
+      <section class="rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="generate-heading">
+        <h2 id="generate-heading" class="text-xl font-semibold text-navy-950">Generate a preview</h2>
+        {% if event.competition_format == "hybrid" %}<p class="mt-1 text-sm text-slate-600">This preview covers round robin. Playoff qualification starts after all round-robin results are official.</p>{% endif %}
+        <form class="mt-3 space-y-3" method="post" action="{% url 'schedule-preview' event.id %}">
+          {% csrf_token %}
+          {{ preview_form }}
+          <button class="min-h-11 rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white" type="submit">Generate preview</button>
+        </form>
+      </section>
+    {% elif event.competition_format == "bracket" %}
+      <p class="rounded-xl border border-slate-200 bg-white p-4">Use Set up playoffs to seed the bracket and schedule the opening round.</p>
+    {% elif event.status == "registration_open" %}
+      <p class="rounded-xl border border-slate-200 bg-white p-4">Close registration before generating a schedule.</p>
+    {% endif %}
+  </div>
+  {% if pending or disputed %}
+    <section class="mt-7 rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="score-review-heading">
+      <h2 id="score-review-heading" class="text-xl font-semibold text-navy-950">Scores to review</h2>
+      {% if pending %}
+        <h3 class="mt-3 font-semibold">Pending verification</h3>
+        <ul>
+          {% for match in pending %}
+            <li><a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'score-match' event.id match.fixture_id %}">Round {{ match.round_number }}, {{ match.court.label }}, {{ match.starts_at|date:"M j, g:i A" }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if disputed %}
+        <h3 class="mt-3 font-semibold">Disputed scores</h3>
+        <ul>
+          {% for match in disputed %}
+            <li><a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'score-match' event.id match.fixture_id %}">Round {{ match.round_number }}, {{ match.court.label }}, {{ match.starts_at|date:"M j, g:i A" }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if version %}
+    <section class="mt-7" aria-labelledby="schedule-heading">
+      <h2 id="schedule-heading" class="text-xl font-semibold text-navy-950">{% if version.active %}Published schedule{% else %}Schedule preview{% endif %}</h2>
+      {% if version.diagnostics.total %}<p class="mt-2 text-sm text-slate-600">{{ version.diagnostics.total }} matches &middot; {{ version.diagnostics.rounds }} rounds &middot; seed {{ version.seed }}</p>
+      <p class="mt-1 text-sm text-slate-600">Matches per player {{ version.diagnostics.minimum_matches }} to {{ version.diagnostics.maximum_matches }}{% if not version.active %} &middot; court utilization {{ version.diagnostics.court_utilization }}%{% endif %}</p>
+      {% if completion %}<p class="mt-1 text-sm text-slate-600">Estimated finish {{ completion|date:"D, M j, g:i A" }}</p>{% endif %}
+      <p class="mt-1 text-sm text-slate-600">{{ version.diagnostics.byes }} round byes &middot; {{ version.diagnostics.rest_windows }} player rest windows &middot; {{ version.diagnostics.partner_repeats }} repeated partner pairings &middot; {{ version.diagnostics.opponent_repeats }} repeated opponent pairings</p>{% endif %}
+      {% if version.diagnostics.unscheduled %}
+        <p class="mt-3 rounded-lg bg-amber-50 p-3 text-amber-950">{{ version.diagnostics.unscheduled }} matches could not be placed in the available windows. Add courts or session time, or reduce the match target. The preview cannot be published.</p>
+      {% elif can_preview and not version.published_at %}
+        <form class="mt-4" method="post" action="{% url 'schedule-publish' event.id version.id %}">
+          {% csrf_token %}
+          <button class="min-h-11 rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white" type="submit">Publish schedule</button>
+        </form>
+      {% endif %}
+      {% include "scheduling/match_list.html" with manage=True %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

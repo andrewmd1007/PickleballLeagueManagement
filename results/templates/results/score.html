@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Match score | {{ event.name }}{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl px-4 py-8">
+  {% if staff %}
+    <a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'schedule-manage' event.id %}">Back to schedule</a>
+  {% else %}
+    <a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'player-join' event.id %}">Back to your matches</a>
+  {% endif %}
+  <h1 class="mt-3 text-2xl font-bold text-navy-950">Match score</h1>
+  <p class="mt-2 text-sm text-slate-700">{{ event.name }} &middot; {{ match.court.label }} &middot; Round {{ match.round_number }}</p>
+  <ul class="mt-3 space-y-2">
+    {% for side in match.sides.all %}
+      <li><strong>Side {{ side.number }}</strong> {% if side.display_name %}{{ side.display_name }} &middot; {% endif %}{% for player in side.participants.all %}{{ player.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</li>
+    {% endfor %}
+  </ul>
+  {% if staff and event.bracket and not match.fixture.playoff_node %}
+    <p class="mt-3 rounded-lg bg-amber-50 p-3 text-amber-950">A correction updates round-robin standings. The published playoff seeds stay fixed.</p>
+  {% endif %}
+  {% if latest %}
+    <section class="mt-5 rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="current-score">
+      <h2 id="current-score" class="font-bold text-navy-950">{{ card.get_status_display }} &middot; version {{ latest.version }}</h2>
+      {% include "results/game_scores.html" with submission=latest %}
+      {% if dispute %}<p class="mt-2 text-sm text-slate-700"><strong>Dispute:</strong> {{ dispute.details.reason }}</p>{% endif %}
+      {% if latest.reason %}<p class="mt-2 text-sm text-slate-700">{{ latest.reason }}</p>{% endif %}
+    </section>
+  {% endif %}
+  {% if can_review %}
+    <form class="mt-5 space-y-3 rounded-xl border border-slate-200 bg-white p-4" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="review">
+      <h2 class="font-bold text-navy-950">Review this submission</h2>
+      <p class="text-sm text-slate-700">Enter a reason when disputing a score or resolving a dispute.</p>
+      {{ review }}
+      <button class="min-h-11 rounded-lg bg-teal-700 px-4 font-semibold text-white" type="submit">Save review</button>
+    </form>
+  {% endif %}
+  {% if can_submit %}
+    <form class="mt-5 space-y-4 rounded-xl border border-slate-200 bg-white p-4" method="post"
+          data-score-form data-actor="{{ request.user.id }}" data-target="{{ event.target_score }}" data-margin="{{ event.win_by }}" data-series="{{ event.games_per_match }}" data-cap="{{ event.score_cap|default_if_none:'' }}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="submit">
+      {{ form.expected }}{{ form.match_revision }}
+      <h2 class="font-bold text-navy-950">{% if staff and latest %}Record correction{% else %}Enter game scores{% endif %}</h2>
+      <p class="text-sm text-slate-700">Play to {{ event.target_score }}, win by {{ event.win_by }}{% if event.score_cap %}, cap {{ event.score_cap }}{% endif %}. {{ event.get_games_per_match_display }}.</p>
+      {% if form.non_field_errors %}<div role="alert" class="text-amber-950">{{ form.non_field_errors }}</div>{% endif %}
+      {% if staff %}
+        <div>{{ form.kind.as_field_group }}</div>
+        <div>{{ form.winner.as_field_group }}</div>
+        <div>{{ form.override.as_field_group }}</div>
+        <div>{{ form.reason.as_field_group }}</div>
+        <p class="text-sm text-slate-700">Leave game scores empty for a forfeit or cancellation.</p>
+      {% endif %}
+      {% for one, two in form.game_fields %}
+        <fieldset class="grid grid-cols-2 gap-3" data-score-game>
+          <legend class="font-semibold text-navy-950">Game {{ forloop.counter }}</legend>
+          <div>{{ one.as_field_group }}</div>
+          <div>{{ two.as_field_group }}</div>
+        </fieldset>
+      {% endfor %}
+      <p class="text-sm font-semibold text-slate-700" aria-live="polite" data-score-preview></p>
+      <p class="text-sm text-amber-950" role="status" data-score-connection hidden>You're offline. Keep this tab open and retry when connected.</p>
+      <button class="min-h-11 rounded-lg bg-teal-700 px-4 font-semibold text-white" type="submit">
+        {% if staff %}Confirm result{% else %}Submit for verification{% endif %}
+      </button>
+    </form>
+    <script src="{% static 'js/score-preview.js' %}" defer></script>
+  {% endif %}
+  {% if history %}
+    <details id="submission-history" class="mt-5 rounded-xl border border-slate-200 bg-white p-4"{% if request.GET.history %} open{% endif %}>
+      <summary class="min-h-11 cursor-pointer font-semibold text-teal-700">Submission history</summary>
+      <ol class="space-y-4">
+        {% for submission in history %}
+          <li>
+            <p class="font-semibold">Version {{ submission.version }} &middot; {{ submission.created_at|date:"M j, g:i A" }}</p>
+            {% include "results/game_scores.html" %}
+            {% if submission.reason %}<p class="text-sm">{{ submission.reason }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+      {% if history.paginator.num_pages > 1 %}
+        <nav class="mt-3 flex flex-wrap items-center gap-x-4" aria-label="Submission history pages">
+          {% if history.has_previous %}<a class="inline-flex min-h-11 items-center text-teal-700 underline" href="?history={{ history.previous_page_number }}#submission-history">Newer versions</a>{% endif %}
+          {% if history.has_next %}<a class="inline-flex min-h-11 items-center text-teal-700 underline" href="?history={{ history.next_page_number }}#submission-history">Older versions</a>{% endif %}
+        </nav>
+      {% endif %}
+    </details>
+  {% endif %}
+</section>
+{% endblock %}

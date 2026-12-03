@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Duplicate event | {{ event.name }}{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl px-4 py-8">
+  <a class="inline-flex min-h-11 items-center text-teal-700 underline" href="{% url 'event-manage' event.id %}">Back to event</a>
+  <h1 class="mt-3 text-2xl font-bold text-navy-950">Duplicate {{ event.name }}</h1>
+  <p class="mt-2">Create a new draft. Issue new access codes after opening registration.</p>
+  <form class="mt-5 space-y-4 rounded-xl border border-slate-200 bg-white p-4" method="post">
+    {% csrf_token %}
+    {{ form }}
+    <div>
+      <label for="shift-days" class="font-semibold">Copy session windows with a date shift</label>
+      <p id="shift-help" class="text-sm text-slate-700">Enter the number of days to add in facility time. Leave blank to start without sessions.</p>
+      <input id="shift-days" type="number" name="shift_days" value="{{ shift_days }}" min="-3650" max="3650" aria-describedby="shift-help">
+    </div>
+    {% if roster %}
+      <fieldset class="space-y-2">
+        <legend class="font-semibold">Players to reuse</legend>
+        <label class="flex min-h-11 items-center gap-2">
+          <input type="checkbox" name="reuse_teams" value="1"{% if reuse_teams %} checked{% endif %}> Reuse complete teams in the same division and pairing mode
+        </label>
+        {% for player, checked in roster %}
+          <label class="flex min-h-11 items-center gap-2">
+            <input type="checkbox" name="players" value="{{ player.id }}"{% if checked %} checked{% endif %}> {{ player.display_name }}
+          </label>
+        {% endfor %}
+      </fieldset>
+    {% endif %}
+    <button class="min-h-11 rounded-lg bg-teal-700 px-4 font-semibold text-white">Create copied draft</button>
+  </form>
+</section>
+{% endblock %}

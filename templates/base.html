@@ -1,0 +1,52 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Waco Regional Pickleball{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/secure-links.js' %}" defer></script>
+  <script src="{% static 'js/print-page.js' %}" defer></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <a class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-3 focus:text-navy-950" href="#main-content">Skip to content</a>
+  <header class="border-b border-slate-200 bg-white">
+    <nav class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Main navigation">
+      <a class="font-bold tracking-tight text-navy-950" href="{% url 'home' %}">Waco Regional Pickleball</a>
+      {% if request.user.is_authenticated %}
+        <div class="flex items-center gap-4">
+          {% if can_access_staff_workspace %}
+            <a class="text-sm font-semibold text-teal-700 hover:underline" href="{% url 'staff-dashboard' %}">Staff workspace</a>
+          {% endif %}
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" type="submit">Sign out</button>
+          </form>
+        </div>
+      {% else %}
+        <a class="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-teal-700 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" href="{% url 'login' %}">Staff sign in</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main id="main-content">
+    {% if messages %}
+      <ul class="mx-auto max-w-6xl space-y-2 px-4 pt-4 sm:px-6" aria-label="Notifications">
+        {% for message in messages %}
+          {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR or message.level == DEFAULT_MESSAGE_LEVELS.WARNING %}
+            <li class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950" role="alert">{{ message }}</li>
+          {% else %}
+            <li class="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-teal-950" role="status">{{ message }}</li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-5 text-sm text-slate-600 sm:px-6">Waco Regional Tennis and Fitness Center</div>
+  </footer>
+</body>
+</html>

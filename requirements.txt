@@ -1,0 +1,8 @@
+Django==5.2.20
+django-allauth==65.23.0
+gunicorn==27.0.1
+psycopg[binary]==3.3.9
+psycopg-pool==3.3.3
+python-dotenv==1.2.1
+qrcode==8.2
+whitenoise==6.12.0

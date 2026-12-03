@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.name }} | Spectator view{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+  <p class="text-sm font-semibold uppercase tracking-wide text-teal-700">Read-only event view</p>
+  <h1 class="mt-2 text-3xl font-bold tracking-tight text-navy-950">{{ event.name }}</h1>
+  <p class="mt-2 text-slate-600">{{ event.skill_level }} · {{ event.division }} · {{ event.status }}</p>
+  {% if event.description %}<p class="mt-4 max-w-2xl text-slate-700">{{ event.description }}</p>{% endif %}
+  <section class="mt-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="published-results-heading">
+    <h2 id="published-results-heading" class="text-xl font-semibold text-navy-950">Schedule and results</h2>
+    {% if matches %}
+      <div class="flex flex-wrap gap-x-4">
+        <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'court-schedule' event.id %}">Court schedule</a>
+        {% if event.has_bracket %}<a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'playoff-bracket' event.id %}">Playoff bracket</a>{% endif %}
+        <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'event-standings' event.id %}">Official standings</a>
+        <a class="inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'spectator-event' event.id %}{% if schedule_page %}?page={{ schedule_page.number }}{% endif %}">Refresh scores</a>
+      </div>
+      {% include "scheduling/match_list.html" %}
+      {% if schedule_page.paginator.num_pages > 1 %}
+        <nav class="mt-4 flex flex-wrap items-center gap-x-4" aria-label="Schedule pages">
+          {% if schedule_page.has_previous %}<a class="inline-flex min-h-11 items-center text-teal-700 underline" href="?page={{ schedule_page.previous_page_number }}">Previous matches</a>{% endif %}
+          <span>Page {{ schedule_page.number }} of {{ schedule_page.paginator.num_pages }}</span>
+          {% if schedule_page.has_next %}<a class="inline-flex min-h-11 items-center text-teal-700 underline" href="?page={{ schedule_page.next_page_number }}">Next matches</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p class="mt-2 text-slate-600">No schedule or confirmed results have been published for this event yet.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

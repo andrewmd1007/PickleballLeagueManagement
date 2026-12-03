@@ -1,0 +1,15 @@
+{
+  "name": "waco-regional-pickleball",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "npm run build:css && npm run build:assets",
+    "build:css": "tailwindcss -i ./assets/styles.css -o ./static/css/app.css --minify",
+    "build:assets": "node scripts/copy-assets.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "htmx.org": "2.0.11",
+    "tailwindcss": "4.3.5"
+  }
+}

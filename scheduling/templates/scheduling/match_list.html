@@ -1,0 +1,29 @@
+{% if matches %}
+<ul class="mt-4 grid gap-3 sm:grid-cols-2">
+  {% for match in matches %}
+    <li class="rounded-xl border border-slate-200 bg-white p-4">
+      <p class="font-semibold text-navy-950">{{ match.starts_at|date:"D, M j" }} at {{ match.starts_at|time:"g:i A" }}</p>
+      <p class="text-sm text-slate-600">{{ match.court.label }} &middot; {% if match.fixture.playoff_node %}Playoffs &middot; {% endif %}Round {{ match.round_number }}</p>
+      <ul class="mt-2 space-y-1 text-sm">
+        {% for side in match.sides.all %}
+          <li>{% if side.display_name %}<strong>{{ side.display_name }}</strong><br>{% endif %}{% for player in side.participants.all %}{{ player.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</li>
+        {% endfor %}
+      </ul>
+      {% with card=match.fixture.scorecard %}
+        {% if card.official %}
+          <p class="mt-2 text-sm font-semibold">{{ card.get_status_display }}</p>
+          {% include "results/game_scores.html" with submission=card.official %}
+        {% elif card and manage %}
+          <p class="mt-2 text-sm font-semibold">{{ card.get_status_display }}</p>
+        {% endif %}
+        {% if score_links or manage and version.active %}
+          <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'score-match' event.id match.fixture_id %}">Match score</a>
+        {% endif %}
+      {% endwith %}
+      {% if manage and version.active and event.status == "scheduled" and match.starts_at > now and not match.fixture.scorecard %}
+        <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-700 underline" href="{% url 'schedule-match-move' event.id match.id %}">Move match</a>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}

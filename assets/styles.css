@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@source "../templates";
+@source "../accounts/templates";
+@source "../competitions/templates";
+@source "../scheduling/templates";
+@source "../results/templates";
+@source "../playoffs/templates";
+@source "../core/templates";
+@source "../people/templates";
+
+@theme {
+  --color-navy-950: #142b3b;
+  --color-teal-700: #087f78;
+  --color-teal-800: #066a64;
+}
+
+@layer base {
+  :focus-visible {
+    outline-offset: 3px;
+  }
+
+  input:not([type="hidden"]):not([type="checkbox"]),
+  select,
+  textarea {
+    @apply mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-teal-700 focus:outline-2 focus:outline-teal-700;
+  }
+
+  input[type="checkbox"] {
+    @apply h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-700;
+  }
+}
+
+@layer components {
+  .schedule-form fieldset label {
+    @apply inline-flex min-h-11 items-center gap-2;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  body > header, body > footer, form, [aria-label="Notifications"] {
+    display: none !important;
+  }
+
+  [data-print-content] {
+    overflow: visible !important;
+  }
+
+  li, tr {
+    break-inside: avoid;
+  }
+}
