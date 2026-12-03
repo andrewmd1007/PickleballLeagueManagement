@@ -20,6 +20,8 @@
         <div class="flex items-center gap-4">
           {% if can_access_staff_workspace %}
             <a class="text-sm font-semibold text-teal-700 hover:underline" href="{% url 'staff-dashboard' %}">Staff workspace</a>
+          {% else %}
+            <a class="inline-flex min-h-11 items-center text-sm font-semibold text-teal-700 hover:underline" href="{% url 'player-home' %}">My events</a>
           {% endif %}
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}

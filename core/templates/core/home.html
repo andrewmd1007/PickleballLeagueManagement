@@ -6,7 +6,15 @@
   <h1 class="mt-4 max-w-3xl text-4xl font-bold tracking-tight text-navy-950 sm:text-5xl">Pickleball, organized.</h1>
   <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600">A home for local leagues and tournaments, from registration through the final result.</p>
   <div class="mt-9 flex flex-wrap gap-3">
-    <a class="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" href="{% url 'login' %}">Staff sign in</a>
+    {% if request.user.is_authenticated %}
+      <a class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white" href="{% url 'player-home' %}">My events</a>
+      {% if can_access_staff_workspace %}
+        <a class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-semibold text-teal-700" href="{% url 'staff-dashboard' %}">Staff workspace</a>
+      {% endif %}
+    {% else %}
+      <a class="inline-flex min-h-11 items-center rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white" href="{% url 'account_login' %}">Player sign in</a>
+      <a class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 py-3 font-semibold text-teal-700" href="{% url 'account_signup' %}">Create player account</a>
+    {% endif %}
   </div>
   <section class="mt-10 max-w-xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="access-heading">
     <h2 id="access-heading" class="text-xl font-semibold text-navy-950">Join or view an event</h2>

@@ -751,6 +751,6 @@ class CompetitionServiceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
         response = self.client.post(login_url, {"login": email, "password": password})
-        self.assertRedirects(response, reverse("home"))
+        self.assertRedirects(response, reverse("player-home"))
         self.assertEqual(self.client.session["_auth_user_id"], str(user.id))
         self.assertEqual(mail.outbox, [])

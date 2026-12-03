@@ -62,6 +62,9 @@ The Django admin is restricted to superusers. Membership records are read-only t
 last-owner protection cannot be bypassed. Organization owners invite administrators and revoke
 staff access from the organization dashboard.
 
+Players can sign in or create an account directly from the public homepage.
+**My events** lists only their own registrations. An access code is needed to
+join a new event or unlock a spectator view.
 Players create an account and sign in with an email address and password. Account creation and
 sign-in work without email delivery. A player with an unverified address can request to join
 using a player access code when registration is open. In the roster, staff confirm the player's

@@ -70,3 +70,27 @@ class PasswordEnrollmentTests(ScheduleFixtures, TestCase):
         self.assertEqual(player_client.get(reverse("event-standings", args=[other.id])).status_code, 404)
         with self.assertRaises(PermissionDenied):
             score_context(user, other.id, other_version.matches.get().fixture_id)
+
+
+    def test_player_home_works_without_code_and_shows_only_their_events(self):
+        dashboard = reverse("player-home")
+        login = reverse("account_login")
+        self.assertRedirects(self.client.get(dashboard), f"{login}?next={dashboard}")
+        self.assertContains(self.client.get(reverse("home")), "Player sign in")
+        self.assertContains(self.client.get(reverse("home")), "Create player account")
+
+        user = User.objects.create_user("dashboard@example.invalid", password="Synthetic-password-42")
+        self.client.force_login(user)
+        self.assertContains(self.client.get(dashboard), "Your events will appear here")
+        enrolled, _, _ = self.make_event("My requested event")
+        private, _, _ = self.make_event("Other private event")
+        player = Player.objects.create(organization=self.org, linked_user=user, display_name="Synthetic Player")
+        Registration.objects.create(
+            event=enrolled, player=player, status=Registration.Status.PENDING,
+            created_by=user, password_approval_requested=True,
+        )
+        page = self.client.get(dashboard)
+        self.assertContains(page, "My requested event")
+        self.assertContains(page, "Registration: Pending")
+        self.assertNotContains(page, private.name)
+        self.assertContains(self.client.get(reverse("player-join", args=[enrolled.id])), "Your registration")
